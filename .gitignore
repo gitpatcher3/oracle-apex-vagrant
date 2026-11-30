@@ -1,0 +1,66 @@
+# Vagrant and generated VM state
+.vagrant/
+*.box
+*.ova
+*.ovf
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.vbox
+*.vbox-prev
+*.sav
+
+# Local software cache and installation media
+/downloads/
+*.rpm
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.iso
+*.exe
+*.msi
+*.jar
+*.war
+
+# Local configuration and credentials
+vm-config.json
+*.local.json
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.der
+*.crt
+*.p12
+*.pfx
+*.jks
+*.sso
+*.kdb
+id_rsa*
+id_ed25519*
+private_key
+/certificates/
+/secrets/
+/wallet/
+
+# Generated logs, database files and inspection artefacts
+logs/
+*.log
+*.dmp
+*.dbf
+*.trc
+*.trm
+*.bak
+*.original
+/inspection/
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
