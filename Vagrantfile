@@ -1,4 +1,5 @@
 require_relative 'lib/config'
+require 'base64'
 manifest, settings, downloads = OracleVM.load_config(__dir__)
 Vagrant.configure('2') do |config|
   box = manifest.fetch('box')
@@ -25,4 +26,11 @@ Vagrant.configure('2') do |config|
   end
   hashes = manifest.fetch('media').map { |asset| "#{asset.fetch('sha256')}  #{asset.fetch('path')}\n" }.join
   config.vm.provision 'os', type: 'shell', path: 'scripts/01-prepare-os.sh', privileged: true, args: [hashes, OracleVM.hostname(settings)]
+  db = manifest.fetch('database')
+  media = manifest.fetch('media').find { |asset| asset.fetch('name') == 'database' }
+  files = %w[oracle-free-start.sh oracle-free-stop.sh oracle-free-ready.sh oracle-free-26ai.service oracle-env.sh]
+  payload = files.map { |name| Base64.strict_encode64(File.binread(File.join(__dir__, 'templates/database', name))) }
+  config.vm.provision 'database', type: 'shell', path: 'scripts/02-install-database.sh', privileged: true,
+    args: [media.fetch('path'), media.fetch('sha256'), db.fetch('rpm'), db.fetch('vendorConfigureSha256'), *payload],
+    env: { 'GP3_DB_PASSWORD' => ENV.fetch('GP3_DB_PASSWORD', '') }, sensitive: true
 end
