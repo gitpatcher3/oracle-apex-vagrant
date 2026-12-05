@@ -11,25 +11,6 @@ function Invoke-Check($Name, [scriptblock]$Action) {
     try { & $Action; Add-Result $Name 'PASS' '' }
     catch { Add-Result $Name 'FAIL' $_.Exception.Message; Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red }
 }
-function Test-Clock {
-    & $ps -NoProfile -File (Join-Path $root 'tools\CheckTime.ps1') -ProjectPath $root | Out-Host
-    return $LASTEXITCODE
-}
-function Get-HostOffset {
-    $samples = @(& w32tm.exe /stripchart /computer:time.cloudflare.com /dataonly /samples:5)
-    $code = $LASTEXITCODE
-    $samples | ForEach-Object { Write-Host $_ }
-    if ($code -ne 0) { return $null }
-    $values = @($samples | ForEach-Object {
-        if ($_ -match '([+-]\d+[.,]\d+)s\s*$') {
-            [double]::Parse($Matches[1].Replace(',','.'), [Globalization.CultureInfo]::InvariantCulture)
-        }
-    })
-    if ($values.Count -ne 5) { return $null }
-    $sorted = @($values | Sort-Object)
-    if (($sorted[4] - $sorted[0]) -gt 0.5) { return $null }
-    return $sorted[2]
-}
 Push-Location -LiteralPath $root
 try {
     $vagrant = (Get-Command vagrant -CommandType Application).Source
@@ -41,32 +22,39 @@ try {
     & $vagrant validate
     if ($LASTEXITCODE -ne 0) {
         Add-Result 'Configuration' 'FAIL' 'Vagrant validation failed'
-        foreach ($name in (@('Clock') + $checks + @('Host TCP','Host HTTPS','Host HTTP'))) { Add-Result $name 'SKIP' 'Invalid configuration' }
+        foreach ($name in (@('Clock','VM resources','Host SSH') + $checks + @('Host TCP','Host HTTPS','Host HTTP'))) { Add-Result $name 'SKIP' 'Invalid configuration' }
     } else {
         Add-Result 'Configuration' 'PASS' ''
         Invoke-Check 'Clock' {
-            $clock = Test-Clock
-            if ($clock -eq 2) {
-                Write-Host 'Clock mismatch: checking guest and Windows time sources.'
-                & $vagrant ssh -c 'chronyc tracking; chronyc sources -v'
-                & w32tm.exe /query /status
-                $offset = Get-HostOffset
-                if ($null -ne $offset -and [math]::Abs($offset) -gt 2) {
-                    Write-Host "Windows differs from external NTP by $offset seconds. Resync affects the entire host."
-                    if (-not $NonInteractive) {
-                        $answer = Read-Host 'Attempt Windows clock resynchronisation (administrator approval may be required)? [y/N]'
-                        if ($answer -match '^(y|yes)$') {
-                            try {
-                                $proc = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\w32tm.exe') -ArgumentList '/resync','/rediscover' -Verb RunAs -Wait -PassThru
-                                Write-Host "Windows resync exit code: $($proc.ExitCode)"
-                                if ($proc.ExitCode -eq 0) { Start-Sleep -Seconds 5 }
-                            } catch { Write-Host "Resync not completed: $($_.Exception.Message)" }
-                            $clock = Test-Clock
-                        }
-                    } else { Write-Host 'NonInteractive: no clock changes permitted.' }
-                } else { Write-Host 'Host drift not established by external NTP samples; no correction offered.' }
-            }
+            $syncArgs = @('-NoProfile','-File',(Join-Path $root 'tools\SyncTime.ps1'),'-ProjectPath',$root)
+            if ($NonInteractive) { $syncArgs += '-NonInteractive' }
+            & $ps @syncArgs | Out-Host
+            $clock = $LASTEXITCODE
             if ($clock -ne 0) { throw "Clock verification did not pass (exit $clock)." }
+        }
+        Invoke-Check 'VM resources' {
+            $id = (Get-Content -Raw -LiteralPath '.vagrant/machines/default/virtualbox/id').Trim()
+            $vbox = Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe'
+            if (-not (Test-Path -LiteralPath $vbox)) {
+                $vbox = (Get-Command VBoxManage.exe -CommandType Application).Source
+            }
+            $info = & $vbox showvminfo $id --machinereadable
+            if ($LASTEXITCODE -ne 0) { throw 'VBoxManage showvminfo failed.' }
+            foreach ($pair in @(@{Key='memory'; Expected=$config.resources.memoryMB}, @{Key='cpus'; Expected=$config.resources.cpus})) {
+                if ($info -notcontains "$($pair.Key)=$($pair.Expected)") { throw "VM $($pair.Key) differs from configured allocation." }
+            }
+        }
+        Invoke-Check 'Host SSH' {
+            $sshConfig = & $vagrant ssh-config default
+            if ($LASTEXITCODE -ne 0) { throw 'Vagrant ssh-config failed.' }
+            $hostMatch = [regex]::Match(($sshConfig -join "`n"), '(?m)^\s*HostName\s+(\S+)\s*$')
+            $portMatch = [regex]::Match(($sshConfig -join "`n"), '(?m)^\s*Port\s+(\d+)\s*$')
+            if (-not $hostMatch.Success -or $hostMatch.Groups[1].Value -ne '127.0.0.1' -or -not $portMatch.Success) { throw 'Unexpected SSH endpoint.' }
+            $sshPort = [int]$portMatch.Groups[1].Value
+            if ($sshPort -ne [int]$config.network.sshPort) { throw "SSH port $sshPort differs from configured port $($config.network.sshPort)." }
+            $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $sshPort)
+            if ($listeners.Count -eq 0 -or @($listeners | Where-Object { $_.LocalAddress -notin @('127.0.0.1','::1') }).Count -gt 0) { throw 'SSH port is not loopback-only.' }
+            if (-not (Test-NetConnection -ComputerName 127.0.0.1 -Port $sshPort -InformationLevel Quiet -WarningAction SilentlyContinue)) { throw 'SSH port unreachable.' }
         }
         foreach ($name in $checks) {
             Invoke-Check $name {
