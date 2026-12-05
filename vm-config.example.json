@@ -22,5 +22,8 @@
   },
   "database": {
     "serviceName": "FREEPDB1"
+  },
+  "authentication": {
+    "ownerPublicKey": ""
   }
 }

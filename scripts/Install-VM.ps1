@@ -2,11 +2,13 @@
 [CmdletBinding(DefaultParameterSetName='Interactive')]
 param(
     [Parameter(ParameterSetName='Defaults')][switch]$UseDefaultPasswords,
-    [Parameter(ParameterSetName='Unattended')][switch]$NonInteractive
+    [Parameter(ParameterSetName='Unattended')][switch]$NonInteractive,
+    [switch]$DatabaseOnly
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $accounts = @(
+    @{Name='GP3_UNIX_PASSWORD'; Label='vagrant Unix console'; Default='UnixPassword01!'},
     @{Name='GP3_DB_PASSWORD'; Label='SYS / SYSTEM / PDBADMIN'; Default='SysPassword01!'},
     @{Name='GP3_ORDS_PASSWORD'; Label='ORDS_PUBLIC_USER'; Default='OrdsPassword01!'},
     @{Name='GP3_APEX_PUBLIC_PASSWORD'; Label='APEX_PUBLIC_USER'; Default='ApexPassword01!'},
@@ -69,9 +71,17 @@ try {
         }
     }
     Write-Host 'Starting VM and running all installation provisioners...'
-    & $vagrant up --provider=virtualbox --provision
+    if ($DatabaseOnly) {
+        & $vagrant up --provider=virtualbox --provision --provision-with 'os,authentication,database'
+    } else {
+        & $vagrant up --provider=virtualbox --provision
+    }
     if ($LASTEXITCODE -ne 0) { throw "VM provisioning failed (exit $LASTEXITCODE). Review output; existing VM retained." }
-    Write-Host 'VM INSTALLATION COMPLETE. Run Test-VM.ps1 for consolidated verification.'
+    if ($DatabaseOnly) {
+        Write-Host 'DATABASE CHECKPOINT REACHED. Run os-smoke and database-smoke before continuing.'
+    } else {
+        Write-Host 'VM INSTALLATION COMPLETE. Run Test-VM.ps1 for consolidated verification.'
+    }
     $rc = 0
 } catch {
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red

@@ -27,6 +27,9 @@ Vagrant.configure('2') do |config|
   hashes = manifest.fetch('media').map { |asset| "#{asset.fetch('sha256')}  #{asset.fetch('path')}\n" }.join
   config.vm.provision 'os', type: 'shell', path: 'scripts/01-prepare-os.sh', privileged: true, args: [hashes, OracleVM.hostname(settings)]
   db = manifest.fetch('database')
+  config.vm.provision 'authentication', type: 'shell', path: 'scripts/07-configure-authentication.sh', privileged: true,
+    args: ['key:' + Base64.strict_encode64(settings.fetch('authentication', {}).fetch('ownerPublicKey', '')), ENV.fetch('GP3_INITIALISE_UNIX_PASSWORD', 'false')],
+    env: { 'GP3_UNIX_PASSWORD' => ENV.fetch('GP3_UNIX_PASSWORD', '') }, sensitive: true
   media = manifest.fetch('media').find { |asset| asset.fetch('name') == 'database' }
   files = %w[oracle-free-start.sh oracle-free-stop.sh oracle-free-ready.sh oracle-free-26ai.service oracle-env.sh]
   payload = files.map { |name| Base64.strict_encode64(File.binread(File.join(__dir__, 'templates/database', name))) }
@@ -40,6 +43,7 @@ Vagrant.configure('2') do |config|
   config.vm.provision 'ords', type: 'shell', path: 'scripts/04-install-ords.sh', privileged: true,
     args: [ords.fetch('path'), ords.fetch('sha256'), ords.fetch('version')],
     env: { 'GP3_DB_PASSWORD' => ENV.fetch('GP3_DB_PASSWORD', ''), 'GP3_ORDS_PASSWORD' => ENV.fetch('GP3_ORDS_PASSWORD', '') }, sensitive: true
+
   apex = manifest.fetch('media').find { |asset| asset.fetch('name') == 'apex' }
   config.vm.provision 'apex', type: 'shell', path: 'scripts/05-install-apex.sh', privileged: true,
     args: [apex.fetch('path'), apex.fetch('sha256'), apex.fetch('version')],
@@ -47,7 +51,7 @@ Vagrant.configure('2') do |config|
   service_unit = Base64.strict_encode64(File.binread(File.join(__dir__, 'templates/ords/ords.service')))
   config.vm.provision 'services', type: 'shell', path: 'scripts/06-configure-services.sh', privileged: true,
     args: [network.fetch('httpEnabled').to_s, service_unit]
-  config.vm.provision 'os-smoke', type: 'shell', path: 'scripts/Test-OS.sh', privileged: true, run: 'never'
+  config.vm.provision 'os-smoke', type: 'shell', path: 'scripts/Test-OS.sh', privileged: true, args: ['key:' + Base64.strict_encode64(settings.fetch('authentication', {}).fetch('ownerPublicKey', '')), OracleVM.hostname(settings)], run: 'never'
   config.vm.provision 'database-smoke', type: 'shell', path: 'scripts/Test-Database.sh', privileged: true,
     args: [db.fetch('rpm')], run: 'never'
   config.vm.provision 'sqlcl-smoke', type: 'shell', path: 'scripts/Test-Sqlcl.sh', privileged: true,
@@ -55,5 +59,7 @@ Vagrant.configure('2') do |config|
   config.vm.provision 'services-smoke', type: 'shell', path: 'scripts/Test-Services.sh', privileged: true,
     args: [network.fetch('httpEnabled').to_s], run: 'never'
   config.vm.provision 'apex-smoke', type: 'shell', path: 'scripts/Test-Apex.sh', privileged: true, run: 'never'
+
   config.vm.provision 'ords-smoke', type: 'shell', path: 'scripts/Test-Ords.sh', privileged: true, args: [ords.fetch('version')], run: 'never'
+
 end

@@ -34,6 +34,10 @@ module OracleVM
     ports << network.fetch('httpPort') if network.fetch('httpEnabled')
     raise 'Duplicate enabled host ports' unless ports.uniq.size == ports.size
     raise 'Unsupported database service' unless config.fetch('database').fetch('serviceName') == 'FREEPDB1'
+    auth = config.fetch('authentication', {})
+    raise 'Invalid authentication object' unless auth.is_a?(Hash)
+    key = auth.fetch('ownerPublicKey', '')
+    raise 'Invalid ownerPublicKey: use a single Ed25519 public key without options' unless key.is_a?(String) && (key.empty? || (key.bytesize <= 1024 && key.match?(/\Assh-ed25519 [A-Za-z0-9+\/]+={0,2}( [A-Za-z0-9_.@-]+)?\z/)))
     downloads = File.expand_path(config.fetch('downloadsPath'), root)
     raise 'Downloads directory missing' unless File.directory?(downloads)
     [manifest, config, downloads]
