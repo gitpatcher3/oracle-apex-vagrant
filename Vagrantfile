@@ -40,6 +40,10 @@ Vagrant.configure('2') do |config|
   config.vm.provision 'ords', type: 'shell', path: 'scripts/04-install-ords.sh', privileged: true,
     args: [ords.fetch('path'), ords.fetch('sha256'), ords.fetch('version')],
     env: { 'GP3_DB_PASSWORD' => ENV.fetch('GP3_DB_PASSWORD', ''), 'GP3_ORDS_PASSWORD' => ENV.fetch('GP3_ORDS_PASSWORD', '') }, sensitive: true
-
+  apex = manifest.fetch('media').find { |asset| asset.fetch('name') == 'apex' }
+  config.vm.provision 'apex', type: 'shell', path: 'scripts/05-install-apex.sh', privileged: true,
+    args: [apex.fetch('path'), apex.fetch('sha256'), apex.fetch('version')],
+    env: %w[GP3_APEX_PUBLIC_PASSWORD GP3_APEX_REST_PASSWORD GP3_APEX_ADMIN_PASSWORD].to_h { |name| [name, ENV.fetch(name, '')] }, sensitive: true
+  config.vm.provision 'apex-smoke', type: 'shell', path: 'scripts/Test-Apex.sh', privileged: true, run: 'never'
   config.vm.provision 'ords-smoke', type: 'shell', path: 'scripts/Test-Ords.sh', privileged: true, args: [ords.fetch('version')], run: 'never'
 end
