@@ -44,6 +44,11 @@ Vagrant.configure('2') do |config|
   config.vm.provision 'apex', type: 'shell', path: 'scripts/05-install-apex.sh', privileged: true,
     args: [apex.fetch('path'), apex.fetch('sha256'), apex.fetch('version')],
     env: %w[GP3_APEX_PUBLIC_PASSWORD GP3_APEX_REST_PASSWORD GP3_APEX_ADMIN_PASSWORD].to_h { |name| [name, ENV.fetch(name, '')] }, sensitive: true
+  service_unit = Base64.strict_encode64(File.binread(File.join(__dir__, 'templates/ords/ords.service')))
+  config.vm.provision 'services', type: 'shell', path: 'scripts/06-configure-services.sh', privileged: true,
+    args: [network.fetch('httpEnabled').to_s, service_unit]
+  config.vm.provision 'services-smoke', type: 'shell', path: 'scripts/Test-Services.sh', privileged: true,
+    args: [network.fetch('httpEnabled').to_s], run: 'never'
   config.vm.provision 'apex-smoke', type: 'shell', path: 'scripts/Test-Apex.sh', privileged: true, run: 'never'
   config.vm.provision 'ords-smoke', type: 'shell', path: 'scripts/Test-Ords.sh', privileged: true, args: [ords.fetch('version')], run: 'never'
 end
