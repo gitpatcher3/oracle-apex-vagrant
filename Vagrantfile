@@ -47,6 +47,11 @@ Vagrant.configure('2') do |config|
   service_unit = Base64.strict_encode64(File.binread(File.join(__dir__, 'templates/ords/ords.service')))
   config.vm.provision 'services', type: 'shell', path: 'scripts/06-configure-services.sh', privileged: true,
     args: [network.fetch('httpEnabled').to_s, service_unit]
+  config.vm.provision 'os-smoke', type: 'shell', path: 'scripts/Test-OS.sh', privileged: true, run: 'never'
+  config.vm.provision 'database-smoke', type: 'shell', path: 'scripts/Test-Database.sh', privileged: true,
+    args: [db.fetch('rpm')], run: 'never'
+  config.vm.provision 'sqlcl-smoke', type: 'shell', path: 'scripts/Test-Sqlcl.sh', privileged: true,
+    args: [sqlcl.fetch('version')], run: 'never'
   config.vm.provision 'services-smoke', type: 'shell', path: 'scripts/Test-Services.sh', privileged: true,
     args: [network.fetch('httpEnabled').to_s], run: 'never'
   config.vm.provision 'apex-smoke', type: 'shell', path: 'scripts/Test-Apex.sh', privileged: true, run: 'never'
