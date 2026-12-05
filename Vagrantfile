@@ -1,0 +1,28 @@
+require_relative 'lib/config'
+manifest, settings, downloads = OracleVM.load_config(__dir__)
+Vagrant.configure('2') do |config|
+  box = manifest.fetch('box')
+  config.vm.box = box.fetch('name')
+  config.vm.box_url = box.fetch('url')
+  config.vm.box_version = box.fetch('version')
+  config.vm.provider 'virtualbox' do |vb|
+    vb.name = "#{settings.fetch('organisationCode')}-#{settings.fetch('vmName')}"
+    vb.memory = settings.fetch('resources').fetch('memoryMB')
+    vb.cpus = settings.fetch('resources').fetch('cpus')
+  end
+  config.vm.synced_folder '.', '/vagrant', disabled: true
+  config.vm.synced_folder downloads, '/downloads', mount_options: ['ro'], SharedFoldersEnableSymlinksCreate: false
+  network = settings.fetch('network')
+  # Fixed host SSH endpoint; guest port remains 22.
+  config.vm.network 'forwarded_port', guest: 22, host: network.fetch('sshPort'),
+    host_ip: '127.0.0.1', protocol: 'tcp', auto_correct: false, id: 'ssh'
+  # Application endpoints are fixed per VM.
+  mappings = [[1521, 'databasePort', 'oracle-database'], [8443, 'httpsPort', 'ords-https']]
+  mappings << [8080, 'httpPort', 'ords-http'] if network.fetch('httpEnabled')
+  mappings.each do |guest, key, id|
+    config.vm.network 'forwarded_port', guest: guest, host: network.fetch(key),
+      host_ip: '127.0.0.1', protocol: 'tcp', auto_correct: false, id: id
+  end
+  hashes = manifest.fetch('media').map { |asset| "#{asset.fetch('sha256')}  #{asset.fetch('path')}\n" }.join
+  config.vm.provision 'os', type: 'shell', path: 'scripts/01-prepare-os.sh', privileged: true, args: [hashes, OracleVM.hostname(settings)]
+end
