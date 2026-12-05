@@ -33,4 +33,13 @@ Vagrant.configure('2') do |config|
   config.vm.provision 'database', type: 'shell', path: 'scripts/02-install-database.sh', privileged: true,
     args: [media.fetch('path'), media.fetch('sha256'), db.fetch('rpm'), db.fetch('vendorConfigureSha256'), *payload],
     env: { 'GP3_DB_PASSWORD' => ENV.fetch('GP3_DB_PASSWORD', '') }, sensitive: true
+  sqlcl = manifest.fetch('media').find { |asset| asset.fetch('name') == 'sqlcl' }
+  ords = manifest.fetch('media').find { |asset| asset.fetch('name') == 'ords' }
+  config.vm.provision 'sqlcl', type: 'shell', path: 'scripts/03-install-sqlcl.sh', privileged: true,
+    args: [sqlcl.fetch('path'), sqlcl.fetch('sha256'), sqlcl.fetch('version')]
+  config.vm.provision 'ords', type: 'shell', path: 'scripts/04-install-ords.sh', privileged: true,
+    args: [ords.fetch('path'), ords.fetch('sha256'), ords.fetch('version')],
+    env: { 'GP3_DB_PASSWORD' => ENV.fetch('GP3_DB_PASSWORD', ''), 'GP3_ORDS_PASSWORD' => ENV.fetch('GP3_ORDS_PASSWORD', '') }, sensitive: true
+
+  config.vm.provision 'ords-smoke', type: 'shell', path: 'scripts/Test-Ords.sh', privileged: true, args: [ords.fetch('version')], run: 'never'
 end
