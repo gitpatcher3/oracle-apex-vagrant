@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "organisationCode": "DEMO",
+  "systemCode": "LAB",
+  "databaseCode": "FVM",
+  "vmName": "LAB-FVM",
+  "provisioning": {
+    "repository": "https://github.com/gitpatcher3/oracle-apex-vagrant.git",
+    "release": "0.1.0"
+  },
+  "downloadsPath": "C:/GitRepos/VMs/Downloads",
+  "resources": {
+    "memoryMB": 8192,
+    "cpus": 2
+  },
+  "network": {
+    "sshPort": 2224,
+    "databasePort": 1524,
+    "httpsPort": 8446,
+    "httpPort": 8083,
+    "httpEnabled": false
+  },
+  "database": {
+    "serviceName": "FREEPDB1"
+  },
+  "authentication": {
+    "ownerPublicKey": ""
+  }
+}

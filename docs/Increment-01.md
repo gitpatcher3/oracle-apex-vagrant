@@ -1,0 +1,11 @@
+# Increment 01 — OS foundation
+
+The OS foundation was qualified on Oracle Linux 10.1 x86-64, box 10.1.708, Windows and VirtualBox 7.1. The final release incorporates the network and identity refinements qualified on DEMO-LAB-RVM. See [release qualification](Release-Qualification-v0.1.0.md).
+
+Copy vm-config.example.json to ignored vm-config.json in a dedicated fresh project. Set unique VM identity, cache path, resources and host ports. Run `vagrant validate` and `scripts/Test-Media.ps1` before `vagrant up --provider=virtualbox --provision-with os`. All four pinned media hashes are verified again in the guest. OS packages are resolved from enabled repositories; they are not frozen. No database is created by this stage.
+
+The required network.sshPort is an integer 1024–65535, distinct from enabled application ports. SSH maps to guest 22; database and HTTPS map to 1521 and 8443. All forwards bind to host loopback with automatic correction disabled. HTTP is disabled and true is rejected in v0.1.0. No port 5500. The example uses SSH 2224, database 1524 and HTTPS 8446. Check actual SSH with `vagrant ssh-config`. External occupied-port rejection is delegated to Vagrant/VirtualBox; no separate runtime collision injection was performed on the refined candidate.
+
+Hostname is derived from organisationCode-vmName, lowercased with underscores converted to hyphens, validated as a DNS label of at most 63 characters. OS preparation sets it before database installation and maintains a tagged hosts entry using the default-route IPv4 source address. Existing database hosts are not silently renamed. Use unique normalised identities and the supported single NAT topology.
+
+Guest downloads are mounted read-only, with shared-folder symlinks disabled; this is not hypervisor-enforced isolation. OS preparation installs preinstall RPM, Java 21, OpenSSL and unzip, configures chrony and persistent journal. Clock steps may affect running applications. Verify with `vagrant provision --provision-with os-smoke` on the final source and CheckTime.ps1. Initial and repeat OS provisioning, hostname resolution and fixed SSH saved-state coexistence passed. No automatic recovery or destruction is performed.

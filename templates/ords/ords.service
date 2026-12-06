@@ -1,0 +1,20 @@
+[Unit]
+Description=Oracle REST Data Services
+Requires=oracle-free-26ai.service
+After=oracle-free-26ai.service
+
+[Service]
+Type=simple
+User=oracle
+Group=oinstall
+Environment="JAVA_HOME=/usr/lib/jvm/java-21-openjdk"
+WorkingDirectory=/opt/oracle/ords/product
+ExecStart=/opt/oracle/ords/product/bin/ords --config /opt/oracle/ords/config serve --ip-addresses 0.0.0.0 --secure --port 8443
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=120
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

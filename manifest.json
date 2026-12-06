@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "release": "0.1.0",
+  "box": {
+    "name": "oraclelinux/10",
+    "version": "10.1.708",
+    "url": "https://oracle.github.io/vagrant-projects/boxes/oraclelinux/10.json"
+  },
+  "platform": {
+    "osMajor": 10,
+    "architecture": "x86_64",
+    "provider": "virtualbox",
+    "testedVirtualBox": "7.1"
+  },
+  "defaults": {
+    "memoryMB": 8192,
+    "cpus": 2,
+    "databasePort": 1521,
+    "httpsPort": 8443,
+    "httpPort": 8080,
+    "httpEnabled": false
+  },
+  "packages": [
+    "oracle-ai-database-preinstall-26ai",
+    "java-21-openjdk-headless",
+    "openssl",
+    "unzip"
+  ],
+  "media": [
+    {
+      "name": "database",
+      "version": "23.26.4",
+      "path": "database/oracle-ai-database-free-26ai-23.26.4-1.el10.x86_64.rpm",
+      "sha256": "d8981e388a00e16daed4fdadf9418af4fa6605908df4c71746a7c2d2bd07fce4",
+      "downloadPage": "https://www.oracle.com/database/free/get-started/"
+    },
+    {
+      "name": "apex",
+      "version": "26.2",
+      "path": "apex/apex_26.2_en.zip",
+      "sha256": "9b94ef21c2c33bb4a48488e44435d528768944af68e12002751fe70891c44e01",
+      "downloadPage": "https://www.oracle.com/tools/downloads/apex-downloads/"
+    },
+    {
+      "name": "ords",
+      "version": "26.3.1.303.1615",
+      "path": "ords/ords-26.3.1.303.1615.zip",
+      "sha256": "9f39890c26c3c2c3da1d54687827574578536fcf9700833329c0a604d2ac5f4d",
+      "downloadPage": "https://www.oracle.com/database/sqldeveloper/technologies/db-actions/download/"
+    },
+    {
+      "name": "sqlcl",
+      "version": "26.3.1.301.1413",
+      "path": "sqlcl/sqlcl-26.3.1.301.1413.zip",
+      "sha256": "f3f188ae06f17eb181f77ae0be54f2ae8c165e52056a7cb7401a974cace9e5f2",
+      "downloadPage": "https://www.oracle.com/database/sqldeveloper/technologies/sqlcl/download/"
+    }
+  ],
+  "database": {
+    "rpm": "oracle-ai-database-free-26ai-23.26.4-1.x86_64",
+    "vendorConfigureSha256": "e03c50b2cea5b73cab9749475eb14ece2d04e8f4128cb09504105b288fcba547"
+  }
+}

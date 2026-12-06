@@ -1,0 +1,28 @@
+[Unit]
+Description=Oracle AI Database 26ai Free
+After=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=oracle
+Group=oinstall
+Environment="ORACLE_BASE=/opt/oracle"
+Environment="ORACLE_HOME=/opt/oracle/product/26ai/dbhomeFree"
+Environment="ORACLE_SID=FREE"
+# Preserve effective Oracle process resource limits.
+LimitNOFILE=65536
+LimitNPROC=16384
+LimitSTACK=32M
+LimitMEMLOCK=128G
+LimitDATA=infinity
+LimitCORE=infinity
+ExecStart=/usr/local/sbin/oracle-free-start.sh
+ExecStartPost=/usr/local/sbin/oracle-free-ready.sh
+ExecStop=/usr/local/sbin/oracle-free-stop.sh
+KillMode=control-group
+TimeoutStartSec=900
+TimeoutStopSec=300
+
+[Install]
+WantedBy=multi-user.target
